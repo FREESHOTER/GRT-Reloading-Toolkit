@@ -43,6 +43,51 @@ public class GrtShotGroupWriteTests
     }
 
     [Fact]
+    public void WritesGrtsLowercaseShotgroupElement_StartingUndarkened()
+    {
+        // GRT reads appendix/shotgroup; a <ShotGroup> tab never showed in GRT. GRT's own new tab starts at 0 % darken.
+        var doc = NewDoc();
+        var set = new GrtShotGroupSet { Name = "g" };
+        set.Points.Add(new GrtShotPoint(0.5, 0.5, false, true));
+        doc.AddShotGroup("Tab", TinyPng(), new ShotGroupGeometry(0.1, 0.5, 0.9, 0.5, 254, 914.4), new[] { set });
+
+        string path = Path.Combine(Path.GetTempPath(), "sg-lower-" + Guid.NewGuid().ToString("N") + ".grtload");
+        try
+        {
+            doc.Save(path);
+            string xml = File.ReadAllText(path);
+            Assert.Contains("<shotgroup ", xml);
+            Assert.DoesNotContain("<ShotGroup", xml);
+            Assert.Matches("darkenImageAlpha=\"0\"", xml);
+            Assert.Single(GrtLoadDoc.Load(path).ShotGroupPictures());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData("shotgroup")]   // as GRT writes it
+    [InlineData("ShotGroup")]   // as older Toolkit versions wrote it
+    public void ReadsTabsInEitherSpelling(string element)
+    {
+        string png = Convert.ToBase64String(TinyPng());
+        string xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<GordonsReloadingTool>\n  <InnerBallistikInput>\n"
+            + "    <caliber><input name=\"CaliberName\" value=\"Test\" /></caliber>\n    <appendix>\n"
+            + $"      <{element} title=\"Tab\" refPoint1X=\"0.25\" refPoint1Y=\"0.5\" refPoint2X=\"0.75\" refPoint2Y=\"0.5\" refDistance=\"50\" shootDistance=\"100\">\n"
+            + $"        <picture name=\"x\" type=\"png\" width=\"4\" height=\"4\" data=\"{png}\" />\n"
+            + "        <group name=\"g\"><point x=\"0.5\" y=\"0.5\" flyer=\"false\" PointOfAim=\"true\" /></group>\n"
+            + $"      </{element}>\n    </appendix>\n  </InnerBallistikInput>\n</GordonsReloadingTool>\n";
+        string path = Path.Combine(Path.GetTempPath(), "sg-read-" + Guid.NewGuid().ToString("N") + ".grtload");
+        try
+        {
+            File.WriteAllText(path, xml);
+            var doc = GrtLoadDoc.Load(path);
+            Assert.Equal("Tab", Assert.Single(doc.ShotGroups()).Title);
+            Assert.Single(doc.ShotGroupPictures());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void SurvivesASaveAndReload()
     {
         var doc = NewDoc();
