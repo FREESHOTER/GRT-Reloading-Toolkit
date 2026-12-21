@@ -255,7 +255,7 @@ public sealed class GrtLoadDoc
     {
         double A(XmlElement e, string n) => double.TryParse(e.GetAttribute(n), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : 0;
 
-        foreach (XmlElement sg in _appendix.ChildNodes.OfType<XmlElement>().Where(e => e.Name == "ShotGroup"))
+        foreach (XmlElement sg in _appendix.ChildNodes.OfType<XmlElement>().Where(e => string.Equals(e.Name, "shotgroup", StringComparison.OrdinalIgnoreCase)))
         {
             var pic = sg.ChildNodes.OfType<XmlElement>().FirstOrDefault(e => e.Name == "picture");
             var g = new GrtShotGroup
@@ -363,7 +363,7 @@ public sealed class GrtLoadDoc
     {
         var list = new List<(int, string, string, byte[])>();
         int index = 0;
-        foreach (XmlElement sg in _appendix.ChildNodes.OfType<XmlElement>().Where(e => e.Name == "ShotGroup"))
+        foreach (XmlElement sg in _appendix.ChildNodes.OfType<XmlElement>().Where(e => string.Equals(e.Name, "shotgroup", StringComparison.OrdinalIgnoreCase)))
         {
             index++;
             var pic = sg.ChildNodes.OfType<XmlElement>().FirstOrDefault(e => e.Name == "picture");
@@ -468,7 +468,8 @@ public sealed class GrtLoadDoc
         string F(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 
         int idx = NextIndex();
-        var sg = _doc.CreateElement("ShotGroup");
+        // GRT reads appendix/shotgroup in lowercase; tabs written as <ShotGroup> never showed in GRT.
+        var sg = _doc.CreateElement("shotgroup");
         sg.SetAttribute("index", idx.ToString(CultureInfo.InvariantCulture));
         sg.SetAttribute("hasfocus", "false");
         sg.SetAttribute("title", UniqueTitle(Enc(title)));
@@ -483,7 +484,7 @@ public sealed class GrtLoadDoc
         sg.SetAttribute("shootDistance", F(geom.ShootDistance));
         sg.SetAttribute("pointSize", F(pointSize));
         sg.SetAttribute("statisticSize", "1");
-        sg.SetAttribute("darkenImageAlpha", "0.9");
+        sg.SetAttribute("darkenImageAlpha", "0");
         sg.SetAttribute("showQuickHelp", "false");
 
         var pic = _doc.CreateElement("picture");
